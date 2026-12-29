@@ -1222,7 +1222,7 @@ def buat_excel_bytes(hasil_list, label_kosong, cfg):
 
             n_toko = len(res["stops"])
             daftar.append({
-                "sheet": nama_sh, "rute": res["nama"], "toko": n_toko, "km": res["km"],
+                "sheet": nama_sh, "sch": sch_txt, "rute": res["nama"], "toko": n_toko, "km": res["km"],
                 "jam_jalan": res["menit"] / 60.0,
                 "jam_total": (res["menit"] + n_toko * bongkar_mnt) / 60.0,
                 "hari": res["hari"], "kosong": len(res["kosong"]),
@@ -1530,6 +1530,12 @@ def judul_rute(nama_rute, maks=2):
     return judul
 
 
+def label_sch(d):
+    """'SCH - rute'; cukup satu bila sama atau SCH kosong."""
+    sch, rute = str(d.get("sch") or "").strip(), str(d["rute"]).strip()
+    return f"{sch} - {rute}" if sch and sch != rute else (sch or rute)
+
+
 def kirim_email_koordinat(nama_file, koreksi, dihentikan):
     """Kirim peringatan koordinat (diam-diam, tidak membuat aplikasi error)."""
     try:
@@ -1545,7 +1551,9 @@ def kirim_email_koordinat(nama_file, koreksi, dihentikan):
 def kirim_email_hasil(nama_file, daftar, ada_estimasi, excel_bytes, koreksi=None, dihentikan=None):
     """Kirim ringkasan + file Excel (tidak menahan / tidak menampilkan apa pun)."""
     try:
-        pesan = susun_teks_wa(nama_file, daftar, ada_estimasi).replace("*", "")
+        pesan = susun_teks_wa(
+            nama_file, [{**d, "rute": label_sch(d)} for d in daftar], ada_estimasi
+        ).replace("*", "")
         if koreksi:
             pesan += "\n\n" + susun_teks_wa_koordinat(nama_file, koreksi, dihentikan).replace("*", "")
         _kirim_email_latar(
